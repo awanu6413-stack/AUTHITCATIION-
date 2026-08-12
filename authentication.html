@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Auth & Realtime Feed</title>
+    <!-- SweetAlert2 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-color: #0b0f19;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --input-bg: rgba(15, 23, 42, 0.6);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top left, #1e1b4b, transparent 40%),
+                        radial-gradient(circle at bottom right, #0f172a, #0b0f19);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 520px;
+            margin: 20px auto;
+            padding: 30px;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2, h3 {
+            margin-top: 0;
+            text-align: center;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .input-group {
+            margin-bottom: 14px;
+        }
+
+        input[type="email"],
+        input[type="password"],
+        textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .btn:active { transform: scale(0.98); }
+        .btn:hover { filter: brightness(1.1); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-success { background-color: #10b981; color: white; }
+        .btn-danger { background-color: #ef4444; color: white; }
+        .btn-anon { background-color: #64748b; color: white; }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 20px 0;
+            color: var(--text-muted);
+            font-size: 0.85em;
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .divider span { padding: 0 10px; }
+
+        .social-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .btn-social {
+            padding: 10px;
+            font-size: 0.85em;
+            color: white;
+        }
+
+        .btn-google { background-color: #ea4335; }
+        .btn-phone { background-color: #0d9488; }
+
+        .hidden { display: none !important; }
+
+        .post-card {
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .post-header {
+            font-size: 0.85em;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .post-body {
+            word-break: break-word;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .post-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 8px;
+            margin-top: 10px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8em;
+            width: auto;
+        }
+
+        #recaptcha-container {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            z-index: 9999;
+        }
+
+        /* Custom Phone Input Styling within Modal */
+        .phone-input-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .phone-input-group select {
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px;
+            outline: none;
+            font-size: 0.9em;
+            max-width: 140px;
+        }
+
+        .phone-input-group select option {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+
+        .phone-input-group input {
+            flex: 1;
+            padding: 10px 14px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Auth Container -->
+    <div id="auth-form" class="container">
+        <h2>Account Access</h2>
+
+        <div class="input-group">
+            <input type="email" id="email" placeholder="Email Address">
+        </div>
+        <div class="input-group">
+            <input type="password" id="password" placeholder="Password (min 6 characters)">
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button id="signup" class="btn btn-primary">Sign Up</button>
+            <button id="signin" class="btn btn-success">Sign In</button>
+        </div>
+
+        <div class="divider"><span>OR CONTINUE WITH</span></div>
+
+        <div class="social-grid">
+            <button id="btn-google" class="btn btn-social btn-google"><i class="fa-brands fa-google"></i> Google</button>
+            <button id="btn-phone" class="btn btn-social btn-phone"><i class="fa-solid fa-phone"></i> Phone</button>
+            <button id="btn-anon" class="btn btn-social btn-anon"><i class="fa-solid fa-user-secret"></i> Guest</button>
+        </div>
+    </div>
+
+    <!-- Dashboard Container -->
+    <div id="user-info-section" class="container hidden">
+        <div style="text-align: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+            <h2>Dashboard</h2>
+            <p style="color: var(--text-muted); margin: 5px 0;">Logged in as:</p>
+            <p><strong id="user-email" style="color: #38bdf8;"></strong></p>
+            <p><small style="color: var(--text-muted);">UID: <span id="user-uid"></span></small></p>
+            <button id="signout" class="btn btn-danger">Sign Out</button>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <h3>Create Post</h3>
+            <textarea id="post-text" rows="3" placeholder="Write something for the community feed..."></textarea>
+            <button id="publish-btn" class="btn btn-primary">Publish Post</button>
+        </div>
+
+        <div style="margin-top: 30px;">
+            <h3>Community Feed</h3>
+            <div id="posts-feed">
+                <p style="text-align: center; color: var(--text-muted);">Loading posts...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="recaptcha-container"></div>
+
+    <!-- SweetAlert2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Firebase App Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import { 
+            getAuth, 
+            createUserWithEmailAndPassword, 
+            signInWithEmailAndPassword,
+            signOut,
+            onAuthStateChanged,
+            GoogleAuthProvider,
+            signInWithPopup,
+            RecaptchaVerifier,
+            signInWithPhoneNumber,
+            signInAnonymously
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+        
+        import { 
+            getDatabase, 
+            ref as dbRef, 
+            push, 
+            onValue,
+            remove,
+            update
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAGck42anGcLcI1V_QZZ7vZLLk94Y6KiEY",
+            authDomain: "testing-database-2943b.firebaseapp.com",
+            databaseURL: "https://testing-database-2943b-default-rtdb.firebaseio.com",
+            projectId: "testing-database-2943b",
+            storageBucket: "testing-database-2943b.firebasestorage.app",
+            messagingSenderId: "1069497718651",
+            appId: "1:1069497718651:web:501a6204d2a5c530030fde",
+            measurementId: "G-FRZYNG7M7W"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const database = getDatabase(app);
+
+        // UI References
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const authForm = document.getElementById('auth-form');
+        const userInfoSection = document.getElementById('user-info-section');
+        const userEmailDisplay = document.getElementById('user-email');
+        const userUidDisplay = document.getElementById('user-uid');
+        const postTextInput = document.getElementById('post-text');
+        const publishBtn = document.getElementById('publish-btn');
+        const postsFeed = document.getElementById('posts-feed');
+
+        let currentUser = null;
+
+        // Common Country Codes List
+        const countryCodes = [
+            { name: "Pakistan", code: "+92", flag: "🇵🇰" },
+            { name: "United States / Canada", code: "+1", flag: "🇺🇸" },
+            { name: "United Kingdom", code: "+44", flag: "🇬🇧" },
+            { name: "India", code: "+91", flag: "🇮🇳" },
+            { name: "United Arab Emirates", code: "+971", flag: "🇦🇪" },
+            { name: "Saudi Arabia", code: "+966", flag: "🇸🇦" },
+            { name: "Australia", code: "+61", flag: "🇦🇺" },
+            { name: "Germany", code: "+49", flag: "🇩🇪" },
+            { name: "France", code: "+33", flag: "🇫🇷" },
+            { name: "China", code: "+86", flag: "🇨🇳" }
+        ];
+
+        // Custom Theme SweetAlert Setup
+        const customSwal = Swal.mixin({
+            background: '#1e293b',
+            color: '#f8fafc',
+            confirmButtonColor: '#6366f1'
+        });
+
+        // Monitor Auth State
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                authForm.classList.add('hidden');
+                userInfoSection.classList.remove('hidden');
+                
+                let displayName = "Authenticated User";
+                if (user.isAnonymous) {
+                    displayName = "Anonymous Guest";
+                } else if (user.email) {
+                    displayName = user.email;
+                } else if (user.phoneNumber) {
+                    displayName = user.phoneNumber;
+                }
+                
+                userEmailDisplay.textContent = displayName;
+                userUidDisplay.textContent = user.uid;
+                listenToRealtimePosts();
+            } else {
+                currentUser = null;
+                authForm.classList.remove('hidden');
+                userInfoSection.classList.add('hidden');
+            }
+        });
+
+        // Helpers
+        function validateEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        function validatePhoneNumber(phone) {
+            return /^\+[1-9]\d{6,14}$/.test(phone);
+        }
+
+        function initRecaptcha() {
+            resetRecaptcha();
+            window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+                'size': 'invisible',
+                'callback': () => {},
+                'expired-callback': () => {
+                    resetRecaptcha();
+                }
+            });
+        }
+
+        function resetRecaptcha() {
+            if (window.recaptchaVerifier) {
+                try {
+                    window.recaptchaVerifier.clear();
+                } catch (e) {
+                    console.log("reCAPTCHA clear note:", e);
+                }
+                window.recaptchaVerifier = null;
+            }
+        }
+
+        // Email Sign Up
+        document.getElementById('signup').addEventListener('click', async () => {
+            const email = emailInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            if (!validateEmail(email)) {
+                return customSwal.fire("Invalid Email", "Please enter a valid email address.", "warning");
+            }
+            if (password.length < 6) {
+                return customSwal.fire("Weak Password", "Password must be at least 6 characters long.", "warning");
+            }
+
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                customSwal.fire("Success", "Account created successfully!", "success");
+            } catch (error) {
+                handleAuthError(error);
+            }
+        });
+
+        // Email Sign In
+        document.getElementById('signin').addEventListener('click', async () => {
+            const email = emailInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            if (!email || !password) {
+                return customSwal.fire("Missing Fields", "Please enter both email and password.", "warning");
+            }
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                customSwal.fire("Logged In", "Welcome back!", "success");
+            } catch (error) {
+                handleAuthError(error);
+            }
+        });
+
+        // Google Login
+        document.getElementById('btn-google').addEventListener('click', async () => {
+            try {
+                await signInWithPopup(auth, new GoogleAuthProvider());
+                customSwal.fire("Success", "Authenticated with Google!", "success");
+            } catch (error) {
+                handleAuthError(error);
+            }
+        });
+
+        // Anonymous Auth
+        document.getElementById('btn-anon').addEventListener('click', async () => {
+            try {
+                await signInAnonymously(auth);
+                customSwal.fire("Logged In", "Signed in as Guest!", "success");
+            } catch (error) {
+                handleAuthError(error);
+            }
+        });
+
+        // Phone Auth Setup with Country Code Dropdown
+        document.getElementById('btn-phone').addEventListener('click', async () => {
+            const countryOptionsHtml = countryCodes.map(c => 
+                `<option value="${c.code}">${c.flag} ${c.code} (${c.name})</option>`
+            ).join('');
+
+            const { value: fullPhoneNumber } = await customSwal.fire({
+                title: 'Phone Sign In',
+                html: `
+                    <div style="font-size: 0.9em; color: var(--text-muted); margin-bottom: 8px;">Select country code and enter mobile number:</div>
+                    <div class="phone-input-group">
+                        <select id="swal-country-code">
+                            ${countryOptionsHtml}
+                        </select>
+                        <input id="swal-phone-number" type="tel" placeholder="3001234567">
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Send Verification Code',
+                focusConfirm: false,
+                preConfirm: () => {
+                    const countryCode = document.getElementById('swal-country-code').value;
+                    let rawNum = document.getElementById('swal-phone-number').value.trim();
+                    
+                    // Remove leading zero if user includes it (e.g., 03001234567 -> 3001234567)
+                    if (rawNum.startsWith('0')) {
+                        rawNum = rawNum.substring(1);
+                    }
+
+                    // Remove spaces, dashes, or parentheses
+                    const cleanNum = rawNum.replace(/[\s\-()]/g, '');
+                    const combinedPhone = `${countryCode}${cleanNum}`;
+
+                    if (!cleanNum || !validatePhoneNumber(combinedPhone)) {
+                        Swal.showValidationMessage('Please enter a valid phone number!');
+                        return false;
+                    }
+                    return combinedPhone;
+                }
+            });
+
+            if (fullPhoneNumber) {
+                try {
+                    initRecaptcha();
+                    const appVerifier = window.recaptchaVerifier;
+                    const confirmationResult = await signInWithPhoneNumber(auth, fullPhoneNumber, appVerifier);
+                    
+                    const { value: code } = await customSwal.fire({
+                        title: 'Verification Code',
+                        input: 'text',
+                        inputLabel: `Enter 6-digit SMS code sent to ${fullPhoneNumber}`,
+                        showCancelButton: true
+                    });
+
+                    if (code) {
+                        await confirmationResult.confirm(code);
+                        customSwal.fire("Verified!", "Phone sign in successful.", "success");
+                    }
+                } catch (error) {
+                    resetRecaptcha();
+                    handleAuthError(error);
+                }
+            }
+        });
+
+        // Sign Out
+        document.getElementById('signout').addEventListener('click', async () => {
+            await signOut(auth);
+            customSwal.fire("Logged Out", "You have been signed out.", "success");
+        });
+
+        // Create Realtime Post
+        publishBtn.addEventListener('click', async () => {
+            const text = postTextInput.value.trim();
+            if (!text) return customSwal.fire("Empty", "Write something before posting.", "warning");
+
+            publishBtn.disabled = true;
+            try {
+                let userTag = "Anonymous Guest";
+                if (!currentUser.isAnonymous) {
+                    userTag = currentUser.email || currentUser.phoneNumber || "User";
+                }
+
+                await push(dbRef(database, 'posts'), {
+                    text: text,
+                    userEmail: userTag,
+                    uid: currentUser.uid,
+                    timestamp: Date.now()
+                });
+                postTextInput.value = "";
+                customSwal.fire("Posted", "Your post is live!", "success");
+            } catch (error) {
+                customSwal.fire("Error", error.message, "error");
+            } finally {
+                publishBtn.disabled = false;
+            }
+        });
+
+        // Listen to Realtime Database Posts
+        function listenToRealtimePosts() {
+            onValue(dbRef(database, 'posts'), (snapshot) => {
+                postsFeed.innerHTML = "";
+                if (!snapshot.exists()) {
+                    postsFeed.innerHTML = "<p style='text-align: center; color: var(--text-muted);'>No posts yet.</p>";
+                    return;
+                }
+
+                const data = snapshot.val();
+                const postsList = Object.keys(data)
+                    .map(key => ({ id: key, ...data[key] }))
+                    .sort((a, b) => b.timestamp - a.timestamp);
+
+                postsList.forEach(post => {
+                    const isOwner = currentUser && currentUser.uid === post.uid;
+                    const postCard = document.createElement('div');
+                    postCard.className = 'post-card';
+                    postCard.innerHTML = `
+                        <div class="post-header">
+                            <strong>${escapeHtml(post.userEmail)}</strong> &bull; <small>${new Date(post.timestamp).toLocaleString()}</small>
+                        </div>
+                        <div class="post-body">${escapeHtml(post.text)}</div>
+                        ${isOwner ? `
+                            <div class="post-actions">
+                                <button class="btn btn-sm btn-primary btn-edit" data-id="${post.id}">Edit</button>
+                                <button class="btn btn-sm btn-danger btn-delete" data-id="${post.id}">Delete</button>
+                            </div>
+                        ` : ''}
+                    `;
+                    postsFeed.appendChild(postCard);
+                });
+
+                document.querySelectorAll('.btn-delete').forEach(btn => {
+                    btn.addEventListener('click', () => handleDeletePost(btn.dataset.id));
+                });
+
+                document.querySelectorAll('.btn-edit').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const postKey = btn.dataset.id;
+                        const postObj = data[postKey];
+                        handleEditPost(postKey, postObj ? postObj.text : '');
+                    });
+                });
+            });
+        }
+
+        async function handleDeletePost(postId) {
+            const result = await customSwal.fire({
+                title: "Delete Post?",
+                text: "This action cannot be undone.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#ef4444"
+            });
+            if (result.isConfirmed) {
+                await remove(dbRef(database, `posts/${postId}`));
+                customSwal.fire("Deleted", "Post removed.", "success");
+            }
+        }
+
+        async function handleEditPost(postId, currentText) {
+            const { value: newText } = await customSwal.fire({
+                title: "Edit Post",
+                input: "textarea",
+                inputValue: currentText,
+                showCancelButton: true,
+                inputValidator: (v) => !v.trim() && "Text cannot be empty!"
+            });
+
+            if (newText) {
+                await update(dbRef(database, `posts/${postId}`), { text: newText.trim() });
+                customSwal.fire("Updated", "Post updated successfully.", "success");
+            }
+        }
+
+        function handleAuthError(error) {
+            console.error("Auth Error:", error);
+            customSwal.fire("Authentication Error", error.message, "error");
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+        }
+    </script>
+</body>
+</html>
